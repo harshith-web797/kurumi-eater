@@ -1,6 +1,7 @@
 (() => {
   "use strict";
   const WIDTH = 800, HEIGHT = 450, SCORE_PER_APPLE = 10;
+  const mobileAudioBoost = window.matchMedia("(pointer: coarse)").matches ? 2.5 : 1;
   const DIFFICULTIES = {
     easy:   { label: "EASY", seconds: 360, speed: 190, appleScale: 1.12 },
     normal: { label: "NORMAL", seconds: 300, speed: 230, appleScale: 1.00 },
@@ -33,7 +34,7 @@
       const t = audioContext.currentTime + when, osc = audioContext.createOscillator(), gain = audioContext.createGain();
       osc.type = type; osc.frequency.setValueAtTime(freq, t);
       if (endFreq) osc.frequency.exponentialRampToValueAtTime(Math.max(1,endFreq), t+duration);
-      gain.gain.setValueAtTime(0.0001,t); gain.gain.exponentialRampToValueAtTime(volume,t+0.025);
+      gain.gain.setValueAtTime(0.0001,t); gain.gain.exponentialRampToValueAtTime(Math.min(volume*mobileAudioBoost,.5),t+0.025);
       gain.gain.exponentialRampToValueAtTime(0.0001,t+duration);
       osc.connect(gain); gain.connect(audioContext.destination); osc.start(t); osc.stop(t+duration+0.03);
     },
@@ -48,7 +49,7 @@
       const length=Math.floor(audioContext.sampleRate*.12), buffer=audioContext.createBuffer(1,length,audioContext.sampleRate), data=buffer.getChannelData(0);
       for(let i=0;i<length;i++) data[i]=(Math.random()*2-1)*Math.pow(1-i/length,2)*.35;
       const source=audioContext.createBufferSource(), filter=audioContext.createBiquadFilter(), gain=audioContext.createGain();
-      source.buffer=buffer; filter.type="lowpass"; filter.frequency.value=1500; gain.gain.value=.13;
+      source.buffer=buffer; filter.type="lowpass"; filter.frequency.value=1500; gain.gain.value=.13*mobileAudioBoost;
       source.connect(filter);filter.connect(gain);gain.connect(audioContext.destination);source.start();
     },
     stopMusic() { if(this.musicTimer) clearInterval(this.musicTimer); this.musicTimer=null; this.musicMode=""; },
