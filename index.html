@@ -14,8 +14,10 @@
 <body>
   <main class="page">
     <header class="topbar">
-      <div class="brand-mark" aria-hidden="true">✦</div>
-      <div><p class="eyebrow">A little arcade adventure</p><h1>Kurumi <span>Eater</span></h1></div>
+      <a id="home-button" class="brand-home" href="#title-screen" aria-label="Return to title screen">
+        <div class="brand-mark" aria-hidden="true">✦</div>
+        <div><p class="eyebrow">A little arcade adventure</p><h1>Kurumi <span>Eater</span></h1></div>
+      </a>
       <button id="sound-toggle" class="sound-toggle" type="button" aria-pressed="true">♫ SOUND ON</button>
     </header>
     <section class="intro"><h2>Collect. Survive. <span>Beat your best.</span></h2><p>Move Kurumi around the arena and collect as many apples as you can before time runs out.</p></section>
@@ -38,7 +40,7 @@
               <button type="button" class="difficulty" data-difficulty="normal"><b>NORMAL</b><small>Classic · 5 minutes</small></button>
               <button type="button" class="difficulty" data-difficulty="hard"><b>HARD</b><small>Fast · 3 minutes</small></button>
             </div>
-            <button id="start-button" class="start-button" type="button">▶ &nbsp; START GAME</button>
+            <button id="start-button" class="start-button" type="button" disabled>▶ &nbsp; START GAME</button>
             <p class="title-hint">ARROW KEYS / WASD · TOUCH CONTROLS AVAILABLE</p>
           </div>
           <div class="title-clock" aria-hidden="true">◷</div>

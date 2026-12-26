@@ -10,7 +10,8 @@
     score: document.getElementById("score"), timer: document.getElementById("timer"),
     best: document.getElementById("best-score"), status: document.getElementById("game-status"),
     game: document.getElementById("game"), title: document.getElementById("title-screen"),
-    start: document.getElementById("start-button"), sound: document.getElementById("sound-toggle")
+    start: document.getElementById("start-button"), sound: document.getElementById("sound-toggle"),
+    home: document.getElementById("home-button")
   };
   let bestScore = 0, selectedDifficulty = "easy", soundEnabled = true, audioContext = null;
   try { bestScore = Number(localStorage.getItem("kurumiEaterBest") || 0) || 0; } catch (_) {}
@@ -100,6 +101,7 @@
       this.add.text(14,12,"KURUMI EATER",{fontFamily:"Arial",fontSize:"11px",color:"#d8c5e3",fontStyle:"bold",letterSpacing:2}).setDepth(5);
       this.player.setVisible(false);this.coin.setVisible(false);this.player.setVelocity(0,0);
       const loading=ui.game.querySelector(".loading");if(loading)loading.remove();
+      ui.start.disabled = false;
       this.events.on("shutdown",()=>{if(this.timerEvent)this.timerEvent.remove(false);});
       if (this.autoRestart) {
         this.autoRestart = false;
@@ -133,10 +135,19 @@
     }
     collectCoin(){
       if(this.gameOver)return;this.score+=SCORE_PER_APPLE;this.updateHud();AudioFX.eat();this.moveCoin();
-      this.tweens.killTweensOf(this.player);this.player.setScale(this.playerBaseScaleX,this.playerBaseScaleY);this.tweens.add({targets:this.player,scaleX:this.playerBaseScaleX*1.16,scaleY:this.playerBaseScaleY*1.16,duration:100,yoyo:true,ease:"Back.Out"});
+      this.tweens.killTweensOf(this.player);this.player.setScale(this.playerBaseScaleX,this.playerBaseScaleY).setAngle(0);
+      this.tweens.add({targets:this.player,scaleX:this.playerBaseScaleX*1.1,scaleY:this.playerBaseScaleY*.84,angle:7,duration:95,yoyo:true,repeat:2,ease:"Sine.easeInOut"});
+      const munch=this.add.text(this.player.x,this.player.y-40,"NOM!",{fontFamily:"Arial",fontSize:"13px",color:"#fff3c4",stroke:"#41152c",strokeThickness:3,fontStyle:"bold"}).setOrigin(.5).setDepth(3);
+      this.tweens.add({targets:munch,y:munch.y-22,alpha:0,duration:420,ease:"Quad.easeOut",onComplete:()=>munch.destroy()});
     }
     moveCoin(){let x,y,tries=0;do{x=Phaser.Math.Between(45,WIDTH-45);y=Phaser.Math.Between(55,HEIGHT-45);tries++;}while(Phaser.Math.Distance.Between(x,y,this.player.x,this.player.y)<105&&tries<30);this.coin.setPosition(x,y);this.coin.body.reset(x,y);}
     updateHud(){ui.score.textContent=String(this.score).padStart(4,"0");const m=Math.floor(this.timeLeft/60),s=this.timeLeft%60;ui.timer.textContent=`${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;}
+    returnToTitle(){
+      this.gameOver=true;this.player.setVelocity(0,0);this.scene.restart();
+      ui.title.hidden=false;ui.game.classList.add("is-title");
+      ui.status.textContent="TITLE SCREEN";ui.score.textContent="0000";ui.timer.textContent="05:00";
+      AudioFX.music("menu");
+    }
     endGame(){
       if(this.gameOver)return;this.gameOver=true;this.player.setVelocity(0,0);this.coin.setVisible(false);this.timerEvent.remove(false);
       ui.status.textContent="FINISHED";AudioFX.endChime();AudioFX.music("menu");
@@ -145,9 +156,12 @@
       this.add.text(WIDTH/2,145,"TIME'S UP!",{fontFamily:"Arial",fontSize:"48px",color:"#ff6c99",fontStyle:"bold"}).setOrigin(.5).setDepth(11);
       this.add.text(WIDTH/2,210,`Final score: ${this.score}`,{fontFamily:"Arial",fontSize:"25px",color:"#fff"}).setOrigin(.5).setDepth(11);
       this.add.text(WIDTH/2,250,`Difficulty: ${this.configMode.label}`,{fontFamily:"Arial",fontSize:"15px",color:"#d9c3d2"}).setOrigin(.5).setDepth(11);
-      const again=this.add.text(WIDTH/2,310,"↻  PLAY AGAIN",{fontFamily:"Arial",fontSize:"17px",color:"#ffe0eb",backgroundColor:"#9d285b",padding:{x:18,y:12},fontStyle:"bold"}).setOrigin(.5).setDepth(11).setInteractive({useHandCursor:true});
+      const again=this.add.text(WIDTH*.32,310,"↻  PLAY AGAIN",{fontFamily:"Arial",fontSize:"16px",color:"#ffe0eb",backgroundColor:"#9d285b",padding:{x:16,y:12},fontStyle:"bold"}).setOrigin(.5).setDepth(11).setInteractive({useHandCursor:true});
+      const home=this.add.text(WIDTH*.68,310,"⌂  BACK TO HOME",{fontFamily:"Arial",fontSize:"15px",color:"#ffe0eb",backgroundColor:"#613052",padding:{x:16,y:12},fontStyle:"bold"}).setOrigin(.5).setDepth(11).setInteractive({useHandCursor:true});
       const replay=()=>{this.autoRestart=true;this.scene.restart();};
+      const backHome=()=>this.returnToTitle();
       again.on("pointerdown",replay);
+      home.on("pointerdown",backHome);
       this.input.keyboard.once("keydown-SPACE",replay);
     }
   }
@@ -156,11 +170,14 @@
     ui.game.innerHTML='<p style="padding:24px;color:#ff9ab8;text-align:center">The game engine could not load. Check your internet connection and refresh.</p>';return;
   }
   const game=new Phaser.Game({type:Phaser.AUTO,parent:"game",width:WIDTH,height:HEIGHT,backgroundColor:"#171323",physics:{default:"arcade",arcade:{gravity:{x:0,y:0},debug:false}},scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH,width:WIDTH,height:HEIGHT},render:{antialias:true,pixelArt:false},scene:[MainScene]});
-
   document.querySelectorAll(".difficulty").forEach(button=>button.addEventListener("click",()=>{
     selectedDifficulty=button.dataset.difficulty;
     document.querySelectorAll(".difficulty").forEach(b=>b.classList.toggle("active",b===button));
   }));
+  ui.home.addEventListener("click",event=>{
+    event.preventDefault();
+    if(!ui.game.classList.contains("is-title"))game.scene.getScene("main").returnToTitle();
+  });
   ui.start.addEventListener("click",()=>{
     AudioFX.init();AudioFX.startChime();AudioFX.music("play");
     ui.title.hidden=true;ui.game.classList.remove("is-title");
